@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="410" viewBox="0 0 1000 410" font-family="'Fira Sans', 'Helvetica Neue', Helvetica, Arial, sans-serif">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#000"/>
+    </marker>
+    <style>
+      .title { font-size: 24px; font-weight: 700; fill: #000; }
+      .label { font-size: 20px; font-weight: 700; fill: #fff; }
+      .comp { font-size: 18px; font-weight: 700; fill: #fff; }
+      .dark { font-size: 20px; font-weight: 700; fill: #000; }
+      .mono { font-family: 'DejaVu Sans Mono', Menlo, Consolas, monospace; font-size: 15px; fill: #000; }
+      .chip { font-family: 'DejaVu Sans Mono', Menlo, Consolas, monospace; font-size: 15px; fill: #fff; }
+      .note { font-size: 16px; fill: #000; }
+      .edge { stroke: #000; stroke-width: 3; fill: none; }
+    </style>
+  </defs>
+
+  <rect width="1000" height="410" fill="#fff"/>
+
+  <!-- Global Store -->
+  <text x="225" y="28" class="title" text-anchor="middle">Global Store</text>
+  <rect x="10" y="46" width="430" height="216" rx="8" fill="#ddd"/>
+  <text x="30" y="80" class="dark">Store</text>
+
+  <rect x="170" y="94" width="110" height="42" rx="4" fill="#000"/>
+  <text x="225" y="122" class="label" text-anchor="middle">State</text>
+
+  <path class="edge" d="M 225 136 V 166 M 85 166 H 365 M 85 166 V 196 M 225 166 V 196 M 365 166 V 196"/>
+  <rect x="30" y="196" width="110" height="42" rx="4" fill="#808080"/>
+  <text x="85" y="224" class="label" text-anchor="middle">book</text>
+  <rect x="170" y="196" width="110" height="42" rx="4" fill="#808080"/>
+  <text x="225" y="224" class="label" text-anchor="middle">user</text>
+  <rect x="310" y="196" width="110" height="42" rx="4" fill="#808080"/>
+  <text x="365" y="224" class="label" text-anchor="middle">router</text>
+
+  <rect x="15" y="320" width="120" height="44" rx="4" fill="#808080"/>
+  <text x="75" y="349" class="comp" text-anchor="middle">Component</text>
+  <rect x="165" y="320" width="120" height="44" rx="4" fill="#808080"/>
+  <text x="225" y="349" class="comp" text-anchor="middle">Component</text>
+  <rect x="315" y="320" width="120" height="44" rx="4" fill="#808080"/>
+  <text x="375" y="349" class="comp" text-anchor="middle">Component</text>
+  <path class="edge" marker-start="url(#arrow)" marker-end="url(#arrow)" d="M 75 316 V 266"/>
+  <path class="edge" marker-start="url(#arrow)" marker-end="url(#arrow)" d="M 225 316 V 266"/>
+  <path class="edge" marker-start="url(#arrow)" marker-end="url(#arrow)" d="M 375 316 V 266"/>
+
+  <text x="225" y="396" class="note" text-anchor="middle">ein State-Baum für die ganze Anwendung</text>
+
+  <!-- Trennlinie -->
+  <path d="M 465 46 V 380" stroke="#ddd" stroke-width="2"/>
+
+  <!-- SignalStore -->
+  <text x="740" y="28" class="title" text-anchor="middle">SignalStore</text>
+
+  <!-- global bereitgestellter Store -->
+  <rect x="490" y="46" width="250" height="132" rx="8" fill="#ddd"/>
+  <text x="615" y="78" class="dark" text-anchor="middle">BookSignalStore</text>
+  <text x="615" y="102" class="mono" text-anchor="middle">providedIn: 'root'</text>
+  <rect x="502" y="122" width="72" height="32" rx="4" fill="#000"/>
+  <text x="538" y="143" class="chip" text-anchor="middle">books</text>
+  <rect x="580" y="122" width="72" height="32" rx="4" fill="#000"/>
+  <text x="616" y="143" class="chip" text-anchor="middle">loading</text>
+  <rect x="658" y="122" width="70" height="32" rx="4" fill="#000"/>
+  <text x="693" y="143" class="chip" text-anchor="middle">error</text>
+
+  <rect x="495" y="320" width="115" height="44" rx="4" fill="#808080"/>
+  <text x="552" y="349" class="comp" text-anchor="middle">Component</text>
+  <rect x="622" y="320" width="115" height="44" rx="4" fill="#808080"/>
+  <text x="679" y="349" class="comp" text-anchor="middle">Component</text>
+  <path class="edge" marker-start="url(#arrow)" marker-end="url(#arrow)" d="M 552 316 V 182"/>
+  <path class="edge" marker-start="url(#arrow)" marker-end="url(#arrow)" d="M 679 316 V 182"/>
+
+  <text x="615" y="396" class="note" text-anchor="middle">geteilter Store für ein Feature</text>
+
+  <!-- lokal bereitgestellter Store -->
+  <rect x="770" y="46" width="220" height="318" rx="8" fill="none" stroke="#808080" stroke-width="3" stroke-dasharray="8 6"/>
+  <text x="880" y="80" class="dark" text-anchor="middle" fill="#808080" style="fill:#808080">Component</text>
+  <rect x="790" y="100" width="180" height="96" rx="8" fill="#ddd"/>
+  <text x="880" y="132" class="dark" text-anchor="middle">SignalStore</text>
+  <rect x="844" y="148" width="72" height="32" rx="4" fill="#000"/>
+  <text x="880" y="169" class="chip" text-anchor="middle">state</text>
+  <text x="880" y="236" class="mono" text-anchor="middle">providers: [ … ]</text>
+  <text x="880" y="276" class="note" text-anchor="middle">entsteht und vergeht</text>
+  <text x="880" y="298" class="note" text-anchor="middle">mit der Komponente</text>
+
+  <text x="880" y="396" class="note" text-anchor="middle">lokaler Store</text>
+</svg>
