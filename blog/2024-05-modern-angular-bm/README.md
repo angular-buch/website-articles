@@ -1,9 +1,9 @@
 ---
 title: 'Modern Angular: den BookMonkey migrieren'
 author: Danny Koppenhagen
-mail: mail@d-koppenhagen.de
+mail: mail@k9n.dev
 author2: Ferdinand Malcher
-mail2: mail@fmalcher.de
+mail2: ferdinand@malcher.media
 published: 2024-05-05
 lastModified: 2025-01-28
 keywords:
