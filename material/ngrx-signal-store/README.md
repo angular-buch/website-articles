@@ -30,7 +30,7 @@ Bevor wir Code schreiben, lohnt sich der Blick auf die grundlegend andere Archit
 Ein zweiter, ebenso wichtiger Unterschied ist der **Geltungsbereich**:
 
 - Der **Global Store** ist immer **global**. Jeder Feature-State ist Teil des einen zentralen State-Objekts.
-- Ein **SignalStore** kann **global *oder* lokal** sein. Wir können ihn mit `{ providedIn: 'root' }` global bereitstellen oder ihn an eine Komponente binden, sodass er mit der Komponente entsteht und wieder zerstört wird. Damit eignet sich der SignalStore auch für komponenten- oder feature-lokalen Zustand. Für lokalen Zustand ist er damit auch eine Alternative zu `@ngrx/component-store`.
+- Ein **SignalStore** kann **global *oder* lokal** sein. Wir können ihn mit `{ providedIn: 'root' }` global bereitstellen oder ihn an eine Komponente binden, sodass er mit der Komponente entsteht und wieder zerstört wird. Damit eignet sich der SignalStore auch für komponenten- oder feature-lokalen Zustand und ist dort eine Alternative zu `@ngrx/component-store`.
 
 ![Diagramm: Links der Global Store mit einem einzigen Store, dessen State-Baum unter einem gemeinsamen State die Slices book, user und router enthält; drei Komponenten lesen und schreiben über diesen einen Store. Rechts der SignalStore: Ein BookSignalStore mit providedIn: 'root' und den Signals books, loading und error wird von zwei Komponenten geteilt. Daneben eine Komponente mit einem eigenen SignalStore, der über providers bereitgestellt wird und mit der Komponente entsteht und vergeht.](./global-vs-signal-store.svg "Ein globaler State-Baum im Vergleich zu mehreren SignalStores")
 
@@ -106,7 +106,7 @@ export class BooksOverview {
 }
 ```
 
-Auch eine **Route** kann den Store bereitstellen. Das eignet sich für ein lazy geladenes Feature, dessen State mit der Route entsteht und verschwindet:
+Auch eine **Route** kann den Store bereitstellen. Das eignet sich für ein lazy geladenes Feature, dessen State erst entsteht, wenn die Route zum ersten Mal aktiviert wird:
 
 ```ts
 // books/books.routes.ts
@@ -116,13 +116,15 @@ import { BookSignalStore } from './book-signal-store';
 export const booksRoutes: Routes = [
   {
     path: '',
-    providers: [BookSignalStore], // eigener Store-Lebenszyklus für dieses Feature
+    providers: [BookSignalStore], // eigene Store-Instanz für dieses Feature
     children: [
       // ... Routen des Features
     ]
   }
 ];
 ```
+
+Beim Wegnavigieren bleibt der Injector der Route und damit auch der Store standardmäßig erhalten. Soll der Router die Injectors nicht mehr aktiver Routen zerstören, aktivieren wir das mit dem Router-Feature `withAutoCleanupInjectors()` in `provideRouter()`.
 
 Das ist ein Vorteil gegenüber dem Global Store: Zustand, der nur eine Komponente oder ein Feature betrifft, muss nicht global abgelegt werden. Für unser Beispiel stellen wir den Store trotzdem global bereit (`{ providedIn: 'root' }`), weil sich mehrere Komponenten denselben Buchbestand teilen: Jede Komponente, die den Store injiziert, liest und verändert dieselben Daten.
 
@@ -203,7 +205,7 @@ Eine Action und einen Reducer brauchen wir dafür nicht: Die Methode beschreibt 
 
 Für das Laden der Bücher brauchen wir einen asynchronen Seiteneffekt, also die Aufgabe, die im Global Store ein Effect übernimmt. Den eigentlichen HTTP-Aufruf übernimmt der `BookStore`-Service: Er kapselt wie schon in Teil 2 die Aufrufe mit dem `HttpClient` gegen die BookManager-API (`https://api1.angular-buch.com`) und bietet die Methoden `getAll()`, `create()` und `remove()` an, die jeweils ein `Observable` zurückgeben. Wir fordern ihn in der Funktion, die wir `withMethods()` übergeben, per `inject()` an.
 
-Eine Store-Methode darf eine gewöhnliche Methode sein; einfache Abläufe ließen sich daher auch mit einer `async`-Methode und einem Promise erledigen, die das Ergebnis am Ende per `patchState()` in den State schreibt. Wir zeigen hier aber den reaktiven Weg mit RxJS, weil er sich direkt mit den `Observable`s des `BookStore`-Service kombinieren lässt: Dafür bietet das Interop-Plugin die Funktion `rxMethod()` aus `@ngrx/signals/rxjs-interop`. Sie nimmt eine Kette von RxJS-Operatoren entgegen und gibt eine reaktive Methode zurück. Diese Methode können wir mit einem einfachen Wert aufrufen oder mit einem Signal bzw. Observable; im zweiten Fall läuft die Kette bei jedem neuen Wert erneut.
+Eine Store-Methode darf eine gewöhnliche Methode sein; einfache Abläufe ließen sich daher auch mit einer `async`-Methode und einem Promise erledigen, die das Ergebnis am Ende per `patchState()` in den State schreibt. Wir zeigen hier aber den reaktiven Weg mit RxJS, weil er sich direkt mit den `Observable`s des `BookStore`-Service kombinieren lässt: Dafür bietet das Interop-Plugin die Funktion `rxMethod()` aus `@ngrx/signals/rxjs-interop`. Sie nimmt eine Kette von RxJS-Operatoren entgegen und gibt eine reaktive Methode zurück. Diese Methode können wir mit einem einfachen Wert aufrufen oder mit einem Signal bzw. Observable; im zweiten Fall läuft die Kette bei jedem neuen Wert erneut. Diese Verknüpfung endet automatisch, wenn der Injector des Aufrufers zerstört wird, etwa mit der aufrufenden Komponente. Rufen wir die Methode außerhalb eines Injection Context auf, übergeben wir den Injector ausdrücklich: `store.loadBooks(source, { injector })`.
 
 Zum sicheren Verarbeiten der HTTP-Antwort nutzen wir den Operator `tapResponse` aus `@ngrx/operators`. Er ruft je nach Ausgang den `next`- oder den `error`-Callback auf. Ein Fehler im Service-Aufruf beendet dadurch nicht den reaktiven Strom der Methode:
 
@@ -306,7 +308,7 @@ An diesen beiden Methoden sieht man das Muster für jede Mutation: zu Beginn ein
 
 Bislang ging es um Zustand, der mit dem Server abgeglichen wird. Anwendungen haben aber auch Zustand, der nur im Client lebt und nie zum Server wandert. Im BookManager ist das die Favoriten-Liste: Wer ein Buch mag, markiert es als Favorit. Das ist ein reines UI-Feature ohne HTTP-Aufruf.
 
-Synchroner Client-State braucht keinen Seiteneffekt und damit auch kein `rxMethod`. Wir ergänzen den State um einen Slice `likedBooks: Book[]`, leiten mit `withComputed` die Anzahl ab und ändern die Liste in gewöhnlichen Methoden direkt per `patchState()`; RxJS wird hier nicht benötigt. Das Anlegen dedupliziert dabei anhand der ISBN, damit ein Buch nicht doppelt in den Favoriten landet:
+Synchroner Client-State braucht keinen Seiteneffekt und damit auch kein `rxMethod`. Wir ergänzen den State um einen Slice `likedBooks: Book[]`, leiten mit `withComputed` die Anzahl ab und ändern die Liste in gewöhnlichen Methoden direkt per `patchState()`. Das Anlegen dedupliziert dabei anhand der ISBN, damit ein Buch nicht doppelt in den Favoriten landet:
 
 ```ts
 // im State:
@@ -454,7 +456,7 @@ export const BookSignalStore = signalStore(
 );
 ```
 
-Der gesamte State-Management-Code für das Feature liegt damit in einer einzigen Datei. Sie umfasst das Laden, Anlegen und Löschen der Bücher sowie die Favoriten als reinen Client-State.
+Der gesamte State-Management-Code für das Feature liegt damit in einer einzigen Datei.
 
 ### Die Komponenten: lesen und Aktionen auslösen
 
@@ -594,7 +596,7 @@ Der Store für den BookManager ist damit vollständig. Für größere Anwendunge
 
 Die immutablen Array-Operationen aus unseren Methoden (`[...state.books, created]`, `filter(...)`) wiederholen sich in jeder Anwendung. Diese Routine nimmt uns das Plugin `@ngrx/signals/entities` mit dem Feature `withEntities()` ab, das Gegenstück zu `@ngrx/entity` aus Teil 2. Es legt die Signale `entityMap`, `ids` und `entities` an und bringt fertige Updater mit: `addEntity`, `updateEntity`, `removeEntity`, `setAllEntities` und weitere.
 
-Standardmäßig erwartet `withEntities` ein Property `id`. Da ein Buch im BookManager über seine `isbn` identifiziert wird, geben wir wie schon bei `@ngrx/entity` einen eigenen ID-Selektor an. Bei `add*`-, `set*`- und `update*`-Updatern übergeben wir ihn im Konfigurationsobjekt `{ selectId }` als zweites Argument; die `remove*`-Updater brauchen keinen ID-Selektor, denn sie erhalten die ID direkt als Argument. Der Übersicht halber zeigt das Listing nur den Entity-Teil; Lade- und Fehlerstatus, Favoriten und `withHooks()` bleiben wie im vollständigen Beispiel:
+Standardmäßig erwartet `withEntities` ein Property `id`. Da ein Buch im BookManager über seine `isbn` identifiziert wird, geben wir wie schon bei `@ngrx/entity` einen eigenen ID-Selektor an. Allen Updatern, die Entitäten entgegennehmen (`add*`, `prepend*`, `set*`, `update*`, `upsert*`), übergeben wir ihn im Konfigurationsobjekt `{ selectId }` als zweites Argument; die `remove*`-Updater brauchen keinen ID-Selektor, denn sie erhalten die ID direkt als Argument. Der Übersicht halber zeigt das Listing nur den Entity-Teil: `loading`, `error`, die Favoriten samt Favoriten-Filter in `deleteBook` sowie `withHooks()` lassen wir weg, und die Fehlerbehandlung ist auf `console.error` verkürzt. In der vollständigen Fassung bleiben diese Teile so wie im Beispiel oben.
 
 ```ts
 // books/book-signal-store.ts (Entity-Variante, gekürzt)
@@ -654,7 +656,7 @@ export const BookSignalStore = signalStore(
 );
 ```
 
-Die Entity-Updater automatisieren also exakt die immutablen Operationen, die wir zuvor von Hand geschrieben haben. Die Buchliste lesen wir nun über das mitgelieferte Signal `store.entities()`; die Pflege von `entityMap` und `ids` übernimmt das Plugin. Eigene Felder wie `loading` oder `error` führen wir weiter über ein `withState(...)`, das wir mit `withEntities()` kombinieren. Statt `selectId` bei jedem Updater zu wiederholen, können wir den ID-Selektor auch einmal zentral mit `entityConfig()` festlegen und diese Konfiguration an `withEntities()` und an die Updater übergeben.
+Die Entity-Updater automatisieren also exakt die immutablen Operationen, die wir zuvor von Hand geschrieben haben. Die Buchliste lesen wir nun über das mitgelieferte Signal `store.entities()`; die Pflege von `entityMap` und `ids` übernimmt das Plugin. Überall, wo wir bisher `books` gelesen haben (in `booksCount`, im Template und in den Tests), verwenden wir jetzt `entities`. Eigene Felder wie `loading` oder `error` führen wir weiter über ein `withState(...)`, das wir mit `withEntities()` kombinieren. Statt `selectId` bei jedem Updater zu wiederholen, können wir den ID-Selektor auch einmal zentral mit `entityConfig()` festlegen und diese Konfiguration an `withEntities()` und an die Updater übergeben.
 
 ### Wiederverwendbare Bausteine: `signalStoreFeature`
 
@@ -688,11 +690,11 @@ Dieses Feature lässt sich anschließend in beliebig vielen Stores einsetzen: `s
 
 ### Events-Plugin: Redux-Stil im SignalStore
 
-Wer den ereignisbasierten Datenfluss des Redux-Patterns auch mit dem SignalStore möchte, kann das **Events-Plugin** nutzen (`@ngrx/signals/events`, seit NgRx 19.2). Es ergänzt den SignalStore um Events, Reducer und Event Handler und stellt so einen unidirektionalen Fluss im Stil von Redux her.
+Wer den ereignisbasierten Datenfluss des Redux-Patterns auch mit dem SignalStore möchte, kann das **Events-Plugin** nutzen (`@ngrx/signals/events`, seit NgRx 19.2). Es ergänzt den SignalStore um *Events* (vergleichbar mit den Actions aus Teil 2), Reducer und *Event Handler* (vergleichbar mit den Effects) und stellt so einen unidirektionalen Fluss im Stil von Redux her.
 
 ## Testing
 
-Da ein SignalStore ein gewöhnlicher Service ist, testen wir ihn auch wie einen Service: Instanz beziehen, Methoden aufrufen, Signale auslesen. Einen Mock-Store mit `provideMockStore()` und `provideMockActions()` wie beim Global Store brauchen wir nicht. Den `BookStore`-Service ersetzen wir wie gewohnt per `{ provide: BookStore, useValue: … }` durch ein Mock mit `Observable`-Rückgaben. Weil unser `BookSignalStore` sich über `onInit` beim Injizieren selbst lädt, müssen wir `loadBooks()` im Test nicht eigens aufrufen:
+Da ein SignalStore ein gewöhnlicher Service ist, testen wir ihn auch wie einen Service: Instanz beziehen, Methoden aufrufen, Signale auslesen. Einen Mock-Store mit `provideMockStore()` und `provideMockActions()` wie beim Global Store brauchen wir nicht. Den `BookStore`-Service ersetzen wir wie gewohnt per `{ provide: BookStore, useValue: … }` durch ein Mock mit `Observable`-Rückgaben. Weil unser `BookSignalStore` sich über `onInit` beim Injizieren selbst lädt, müssen wir `loadBooks()` im Test nicht eigens aufrufen. Da `of()` und `throwError()` synchron liefern, steht das Ergebnis direkt nach dem Injizieren im State:
 
 ```ts
 // books/book-signal-store.spec.ts
@@ -741,9 +743,9 @@ describe('BookSignalStore', () => {
 });
 ```
 
-Den `BookStore`-Service testen wir unabhängig vom Store mit dem `HttpTestingController`, wie in [Teil 2](/material/ngrx-global-store) gezeigt. Alle Tests, auch die der Komponenten, liegen in der [Beispiel-App auf GitHub](https://github.com/angular-buch/website-articles/tree/main/material/ngrx-signal-store/demo).
-
 > **Hinweis:** Den geschützten State können wir in Tests mit dem Helfer `unprotected()` aus `@ngrx/signals/testing` gezielt setzen, falls einmal kein passender öffentlicher Setter zur Verfügung steht.
+
+Auch in den Komponententests verwenden wir den echten `BookSignalStore` und ersetzen nur den `BookStore`-Service. Den `BookStore`-Service selbst testen wir unabhängig vom Store mit dem `HttpTestingController`, wie in [Teil 2](/material/ngrx-global-store) gezeigt. Alle Tests, auch die der Komponenten, liegen in der [Beispiel-App auf GitHub](https://github.com/angular-buch/website-articles/tree/main/material/ngrx-signal-store/demo).
 
 ## Was ist mit den Redux DevTools?
 
@@ -757,11 +759,11 @@ Beide Bausteine stammen aus dem NgRx-Projekt und lösen dieselbe Aufgabe, setzen
 | --- | --- | --- |
 | Grundidee | zentrales Redux-Pattern | deklarativ zusammengesetzter Service |
 | Anzahl Stores | ein globaler State-Baum | viele kleine Stores |
-| Geltungsbereich | immer global | lokal (komponenten-/routengebunden) **oder** global |
+| Geltungsbereich | immer global | lokal (an Komponente oder Route gebunden) **oder** global |
 | Lesen | Selektoren + `selectSignal()` | State *ist* direkt ein Signal: `store.books()` |
 | Schreiben | Action `dispatch()` → Reducer | Methode aufrufen → `patchState()` |
 | Indirektion | hoch (Action/Reducer/Effect getrennt) | gering (Methode ändert State direkt) |
-| Seiteneffekte | Effects (`@ngrx/effects`) | `rxMethod` für Async; synchroner Client-State (z. B. Favoriten) ohne `rxMethod` |
+| Seiteneffekte | Effects (`@ngrx/effects`) | `rxMethod` (oder eine gewöhnliche `async`-Methode) |
 | Boilerplate | viel (Actions, Reducer, Selektoren, Effects) | wenig (`with…`-Features in einer Datei) |
 | Entitäten | `@ngrx/entity` | `withEntities` (`@ngrx/signals/entities`) |
 | DevTools / Time Travel | ja (Redux DevTools) | kein eingebautes Time Travel; Signal Graph (Angular DevTools), Redux DevTools über Community-Paket |
@@ -771,11 +773,11 @@ Beide Bausteine stammen aus dem NgRx-Projekt und lösen dieselbe Aufgabe, setzen
 
 Der SignalStore ist heute für die meisten Fälle die naheliegende erste Wahl. Er ist signal-nativ, kommt mit wenig Code aus, lässt sich lokal wie global einsetzen und ist leicht zu testen. Für komponenten- oder feature-lokalen Zustand, für überschaubare Anwendungen und überall dort, wo der volle Redux-Apparat zu schwer wäre, eignet er sich gut.
 
-Der Global Store lohnt sich, wenn die Anwendung die Stärken des Redux-Patterns braucht: einen großen, von vielen Stellen geteilten und komplex verwobenen Anwendungszustand, einen strikt nachvollziehbaren Datenfluss und die Redux DevTools mit Time Travel. In großen Anwendungen und Teams ist die einheitliche Struktur ein Vorteil; diese Investition haben wir in Teil 2 beschrieben.
+Der Global Store lohnt sich, wenn die Anwendung die Stärken des Redux-Patterns braucht: einen großen, von vielen Stellen geteilten Anwendungszustand, einen strikt nachvollziehbaren Datenfluss und die Redux DevTools mit Time Travel. In großen Anwendungen und Teams ist die einheitliche Struktur ein Vorteil; den Mehraufwand an Code dafür haben wir in Teil 2 gesehen.
 
-Eine gute Faustregel: Wir beginnen mit dem SignalStore und greifen zum Global Store, wenn die Anwendung dessen Struktur und Werkzeuge erfordert. Beide Ansätze lassen sich in einer Anwendung auch kombinieren. Mit dem Events-Plugin nähert sich der SignalStore bei Bedarf dem Redux-Stil an.
+Beide Ansätze lassen sich in einer Anwendung auch kombinieren. Mit dem Events-Plugin nähert sich der SignalStore bei Bedarf dem Redux-Stil an.
 
-Damit ist unsere dreiteilige Serie zum State Management mit NgRx abgeschlossen: vom selbst entwickelten Modell in [Teil 1](/material/ngrx-intro) über den klassischen [Global Store](/material/ngrx-global-store) bis zum SignalStore.
+Die Grundlagen zum Redux-Pattern stehen in [Teil 1](/material/ngrx-intro).
 
 ---
 

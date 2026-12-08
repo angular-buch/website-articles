@@ -25,7 +25,7 @@ Wir wollen in diesem Abschnitt die Struktur und die Bausteine in der Welt von Ng
 
 ### Projekt vorbereiten
 
-Als Grundlage für diesen praktischen Teil verwenden wir das Beispielprojekt BookManager aus dem Buch. Wir bauen auf der Variante mit Standalone Components auf, wie sie die aktuelle Angular-Version vorgibt. Wer mitentwickeln möchte, kann das bestehende BookManager-Projekt verwenden. Den vollständigen Code dieses Artikels gibt es außerdem als lauffähige Beispiel-App [auf GitHub](https://github.com/angular-buch/website-articles/tree/main/material/ngrx-global-store/demo).
+Als Grundlage für diesen praktischen Teil verwenden wir das Beispielprojekt BookManager aus dem Buch. Wir bauen auf der Variante mit Standalone Components auf, wie sie die aktuelle Angular-Version vorgibt. Wer mitentwickeln möchte, kann das bestehende BookManager-Projekt verwenden. Den vollständigen Code dieses Artikels gibt es außerdem als lauffähige Beispiel-App [auf GitHub](https://github.com/angular-buch/website-articles/tree/main/material/ngrx-global-store/demo). Die Beispiel-App enthält nur dieses eine Feature und kommt deshalb ohne den Unterordner `books/` aus: Die Dateien aus den Listings liegen dort direkt unter `src/app/`, also z. B. `src/app/store/book.effects.ts` statt `src/app/books/store/book.effects.ts`.
 
 ### Store einrichten
 
@@ -106,7 +106,7 @@ src/
     └── ...
 ```
 
-Den Feature-State und die Effects registrieren wir dort, wo wir auch das Feature selbst bereitstellen – typischerweise im `providers`-Array der zugehörigen Route. Dazu nutzen wir `provideState()` für den Reducer und `provideEffects()` für die Effects-Klasse. Das leere `provideEffects()` aus der `app.config.ts` richtet nur die Effects-Infrastruktur ein; die eigentlichen Effects-Klassen registrieren wir pro Feature:
+Den Feature-State und die Effects registrieren wir dort, wo wir auch das Feature selbst bereitstellen, typischerweise im `providers`-Array der zugehörigen Route. Dazu nutzen wir `provideState()` für den Reducer und `provideEffects()` für die Effects-Klasse. Das leere `provideEffects()` aus der `app.config.ts` richtet nur die Effects-Infrastruktur ein; die eigentlichen Effects-Klassen registrieren wir pro Feature:
 
 ```ts
 // books/books.routes.ts
@@ -156,7 +156,7 @@ export const initialState: State = {
 };
 ```
 
-Damit haben wir die Struktur unseres Feature-States definiert. Die restlichen Inhalte der Datei ignorieren wir zunächst, darum kümmern wir uns im übernächsten Schritt. Unser *gesamter* State der Anwendung hat jetzt den folgenden Aufbau:
+Damit haben wir die Struktur unseres Feature-States definiert. Die restlichen Inhalte der Datei ignorieren wir zunächst, darum kümmern wir uns im Abschnitt [Reducers](#reducers-den-state-aktualisieren). Unser *gesamter* State der Anwendung hat jetzt den folgenden Aufbau:
 
 ```ts
 {
@@ -203,7 +203,7 @@ Technisch ist eine solche Action immer ein Objekt mit einer bestimmten vorgegebe
 }
 ```
 
-Um eine starke Typisierung zu ermöglichen und Tippfehler zu vermeiden, notieren wir die Objekte jedoch nicht direkt im Code. Stattdessen nutzen wir einen sogenannten *Action Creator* – eine Funktion, die das Objekt mit der richtigen Struktur erzeugt.
+Um eine starke Typisierung zu ermöglichen und Tippfehler zu vermeiden, notieren wir die Objekte jedoch nicht direkt im Code. Stattdessen nutzen wir einen sogenannten *Action Creator*: eine Funktion, die das Objekt mit der richtigen Struktur erzeugt.
 
 Dafür stellt NgRx die Funktion `createAction()` zur Verfügung. Als erstes Argument geben wir hier immer den Namen der Action an. Dieser `type` muss in der gesamten Anwendung eindeutig sein. Um die Nachvollziehbarkeit zu erhöhen und mögliche Kollisionen zu verhindern, notieren wir üblicherweise die Quelle der Action in eckigen Klammern im Namen. Damit erzeugen wir eine Art Namespace für den Action-Typ. Es handelt sich dabei aber nur um eine Konvention.
 
@@ -298,7 +298,7 @@ export class BooksOverview {
 }
 ```
 
-Wenn wir bereits die Redux DevTools installiert haben, können wir nun überprüfen, ob die ausgelöste Action tatsächlich im Store eingetroffen ist. Wir betrachten die DevTools separat im Abschnitt [Debugging mit den Redux DevTools](#debugging-mit-den-redux-devtools).
+Wenn wir bereits die Redux DevTools installiert haben, können wir nun überprüfen, ob die ausgelöste Action im Store eingetroffen ist. Wir betrachten die DevTools separat im Abschnitt [Debugging mit den Redux DevTools](#debugging-mit-den-redux-devtools).
 
 ### Reducers: den State aktualisieren
 
@@ -318,7 +318,7 @@ Die wichtigste Eigenschaft der Reducer-Funktionen ist ihre "Reinheit": Reducers 
 - **keine äußeren Zustände:** Es werden nur die Daten verarbeitet, die als Argumente an die Funktion übergeben werden (also hier: State und Action). Es darf nicht auf andere Variablen zugegriffen werden, die außerhalb der Funktion liegen. Eine Ausnahme bilden ausgelagerte Hilfsfunktionen, die allerdings dieselben Anforderungen an eine Pure Function erfüllen müssen.
 - **keine Seiteneffekte:** Die Funktion darf keine Aktionen ausführen, die einen Effekt außerhalb ihres Gültigkeitsbereichs haben. HTTP-Requests, Logging, Authentifizierung oder das Dispatchen von Actions sind also in den Reducers *nicht* erlaubt. Zu Seiteneffekten zählt auch, das State-Objekt direkt zu manipulieren!
 
-Die Einhaltung dieser Einschränkungen ist besonders wichtig, um eine hohe Stabilität des Systems sicherzustellen. Nur wenn wir den strikten Regeln von Redux folgen, kann der Anwendungszustand zuverlässig kontrolliert werden.
+Nur wenn wir diese Regeln einhalten, liefern Memoization und Time Travel Debugging verlässliche Ergebnisse.
 
 Ein Reducer darf deshalb ausschließlich den aktuellen State und die eintreffende Action verarbeiten. Alle notwendigen Informationen, um den neuen State zu erzeugen, müssen in State oder Action vorliegen. Außerdem muss der Reducer bei Änderungen stets eine *Kopie* des States zurückgeben, die die gewünschten Änderungen beinhaltet. Es dürfen niemals Änderungen direkt auf dem Objekt ausgeführt werden. Diese Eigenschaft der Immutability haben wir bereits in [Teil 1](/material/ngrx-intro#unveränderlichkeit) besprochen. Wir setzen mit NgRx in der Regel nicht auf "echte Unveränderlichkeit", sondern wenden Disziplin an und behandeln die Objekte lediglich als unveränderlich, auch wenn sie prinzipiell veränderlich sind. Während der Entwicklung sind außerdem sogenannte [Runtime Checks](https://ngrx.io/guide/store/configuration/runtime-checks) aktiv, die State und Actions auf Unveränderlichkeit prüfen: Jede versehentliche Änderung am State führt dann direkt zu einer Exception. (Zusätzliche Checks, etwa auf Serialisierbarkeit, sind standardmäßig deaktiviert und können bei Bedarf über die Konfiguration aktiviert werden.)
 
@@ -328,9 +328,9 @@ Um das State-Objekt vor der Verwendung und Änderung zu klonen, können wir den 
 
 Wir wollen nun auch für den BookManager passende Reducers entwickeln. Dazu überlegen wir zunächst, welche Zustandsänderungen von den Actions ausgelöst werden:
 
-- `loadBooks`: Ladeindikator auf `true` setzen
+- `loadBooks`: Ladeindikator auf `true` setzen, alte Fehlermeldung löschen
 - `loadBooksSuccess`: Buchliste einfügen und Ladeindikator auf `false` setzen
-- `loadBooksFailure`: Ladeindikator auf `false` setzen
+- `loadBooksFailure`: Ladeindikator auf `false` setzen, Fehlermeldung speichern
 
 Die Implementierung bringen wir in der Datei `books/store/book.reducer.ts` unter, in der das Grundgerüst der Reducer-Funktion bereits vorbereitet ist. Statt *switch/case* wird hier die Funktion `createReducer()` genutzt. Für jede Fallunterscheidung existiert ein Block, der in ein `on()` gekapselt ist. Als erstes Argument geben wir hier immer die Action an, die behandelt werden soll. Im zweiten Argument ist die Reducer-Funktion notiert, die schließlich anhand der eingehenden Action den neuen State generiert. Für die einzelnen Reducer-Funktionen geben wir stets ein neues State-Objekt zurück und definieren den Rückgabetyp immer explizit mit `State`. Ob wir dafür die ausführliche Form mit `return` oder die kompakte Pfeilschreibweise (`(state): State => ({ ... })`) wählen, ist eine Frage des Stils. In der [Beispiel-App](https://github.com/angular-buch/website-articles/tree/main/material/ngrx-global-store/demo) verwenden wir die kompakte Variante.
 
@@ -363,6 +363,8 @@ export const reducer = createReducer(
 );
 ```
 
+Die Action Creators importieren wir hier gesammelt als Namespace `BookActions`. So ist im Code sofort erkennbar, woher eine Action stammt. Diese Schreibweise verwenden wir ab jetzt durchgehend.
+
 > **Hinweis:** Jeder Reducer wird immer für jede Action durchlaufen. Das bedeutet, dass wir in einem Reducer auch auf mehrere Actions oder sogar auf Actions aus einem anderen Bereich der Anwendung reagieren können. Dazu geben wir im `on()` mehrere Actions nacheinander als einzelne Argumente an. Es gibt jedoch keine direkte Möglichkeit, in einem Reducer auf einen anderen Slice des States zuzugreifen.
 
 Haben wir die Implementierung abgeschlossen, so können wir die State-Änderung in den Redux DevTools nachvollziehen. Für die dispatchte Action `loadBooks` ändert sich das `loading`-Flag im State von `false` auf `true`.
@@ -375,7 +377,7 @@ Für alle unbekannten Actions liefert der Reducer automatisch den aktuellen Stat
 
 Fassen wir kurz zusammen, wie weit wir bisher gekommen sind: Wir haben Action Creators definiert und die Action `loadBooks` von der `BooksOverview` aus in den Store dispatcht. Dort reagiert der Reducer auf die Actions und erzeugt einen neuen State mit der passenden Änderung: Das `loading`-Flag wird auf `true` gesetzt.
 
-Um den Kreislauf des Datenflusses zu schließen, wollen wir die Daten aus dem State nun auslesen und in der Komponente darstellen. Der Store gibt dabei stets den vollständigen State aus. Um einzelne Teile daraus zu lesen, benötigen wir eine Projektion. In der Praxis werden diese Lesezugriffe schnell komplexer: Mitunter wollen wir Daten nicht nur einfach auslesen, sondern Projektionen über verschiedene Teile des States ausführen. Stellen wir uns vor, wir besitzen eine Liste von Autoren und Autorinnen und eine Liste von Büchern, wollen aber nun nur die Bücher ausgeben, die von einer bestimmten Person verfasst wurden. Dazu ist zusätzliche Logik nötig, die nicht in die Komponenten gehört. Stattdessen lagern wir diese Logik in separate Funktionen aus, die unabhängig von den Komponenten sind. Wir können eine solche Funktion mit einer Datenbankabfrage vergleichen: Die Query wird einmal definiert und kann beliebig komplex sein. Verschiedene Teile der Anwendung können diese Query nutzen und die Daten genau im benötigten Format erhalten. Die Funktionen zur Abfrage von Daten aus dem Store werden *Selektoren* genannt.
+Um den Kreislauf des Datenflusses zu schließen, wollen wir die Daten aus dem State nun auslesen und in der Komponente darstellen. Der Store gibt dabei stets den vollständigen State aus. Um einzelne Teile daraus zu lesen, benötigen wir eine Projektion. In der Praxis werden diese Lesezugriffe schnell komplexer: Mitunter wollen wir Projektionen über verschiedene Teile des States ausführen. Stellen wir uns vor, wir besitzen eine Liste von Autoren und Autorinnen und eine Liste von Büchern, wollen aber nun nur die Bücher ausgeben, die von einer bestimmten Person verfasst wurden. Dazu ist zusätzliche Logik nötig, die nicht in die Komponenten gehört. Stattdessen lagern wir diese Logik in separate Funktionen aus, die unabhängig von den Komponenten sind. Wir können eine solche Funktion mit einer Datenbankabfrage vergleichen: Die Query wird einmal definiert und kann beliebig komplex sein. Verschiedene Teile der Anwendung können diese Query nutzen und die Daten genau im benötigten Format erhalten. Die Funktionen zur Abfrage von Daten aus dem Store werden *Selektoren* genannt.
 
 Selektoren bringen wir ebenfalls in eigenen Dateien unter, die unabhängig von den Komponenten sind. Dazu wurde bereits die Datei `books/store/book.selectors.ts` erstellt. Zur Definition von Selektoren bringt NgRx eigene Hilfsfunktionen mit: `createFeatureSelector()` und `createSelector()`. Sie sorgen unter anderem dafür, dass die selektierten Daten korrekt typisiert sind, auch wenn der State zur Laufzeit dynamisch erweitert wird.
 
@@ -407,7 +409,7 @@ export const selectMyData = createSelector(
 );
 ```
 
-Wir können auf diese Weise ein komplexes Gerüst von Selektoren definieren. Die Selektoren bauen aufeinander auf und kombinieren die Daten aus dem State so, wie sie in den Komponenten benötigt werden. Jeder einzelne Selektor nutzt die Memoization, um die berechneten Werte zu cachen. Die Berechnung in der Projektionsfunktion wird nur neu ausgeführt, wenn sich einer der Eingabewerte tatsächlich ändert. So bleiben auch komplexe Projektionen in großen Anwendungen in der Regel günstig, denn sie werden nur bei geänderten Eingaben neu berechnet. Der Cache merkt sich allerdings nur die jeweils letzten Eingabewerte.
+Wir können auf diese Weise ein komplexes Gerüst von Selektoren definieren. Die Selektoren bauen aufeinander auf und kombinieren die Daten aus dem State so, wie sie in den Komponenten benötigt werden. Jeder einzelne Selektor nutzt die Memoization, um die berechneten Werte zu cachen. Die Berechnung in der Projektionsfunktion wird nur neu ausgeführt, wenn sich einer der Eingabewerte ändert. So bleiben auch komplexe Projektionen in großen Anwendungen in der Regel günstig. Der Cache merkt sich allerdings nur die jeweils letzten Eingabewerte.
 
 Für den BookManager wollen wir zwei einfache Selektoren entwickeln, die uns Zugriff auf das `loading`-Flag und auf die Buchliste geben:
 
@@ -426,7 +428,7 @@ export const selectAllBooks = createSelector(
 
 Diese Selektoren lesen wir nun in der `BooksOverview` aus. Der Store stellt dafür die Methode `selectSignal()` bereit: Sie erwartet einen Selektor und liefert ein **Signal** des ausgewählten State-Slice zurück. Im Gegensatz zur Methode `select()`, die ein Observable liefert, erhalten wir mit `selectSignal()` direkt ein Signal. So benötigen wir im Template keine `AsyncPipe`.
 
-Das resultierende Signal aktualisiert sich nur dann, wenn sich der selektierte Wert tatsächlich verändert hat. Obwohl der Store bei *jeder* Action einen neuen State ausgibt, gibt unser `loading`-Signal also nur dann einen neuen Wert aus, wenn sich das `loading`-Flag wirklich geändert hat. Die folgende Abbildung veranschaulicht das:
+Das resultierende Signal aktualisiert sich nur dann, wenn sich der selektierte Wert verändert hat. Obwohl der Store bei *jeder* Action einen neuen State ausgibt, gibt unser `loading`-Signal also nur dann einen neuen Wert aus, wenn sich das `loading`-Flag geändert hat. Die folgende Abbildung veranschaulicht das:
 
 ![Diagramm: Der Store gibt bei jeder Änderung den gesamten State aus (loading wechselt false, true, true, false). Der Selektor store.selectSignal(selectBooksLoading) gibt darunter nur dann einen neuen Wert aus, wenn sich das loading-Flag tatsächlich ändert (false, true, false).](./selectors-gap.svg "Selektor mit store.selectSignal() verwenden")
 
@@ -437,7 +439,7 @@ Wir legen die Signale direkt als Properties in der Komponentenklasse ab. Kompone
 import { Component, inject } from '@angular/core';
 import { Store } from '@ngrx/store';
 
-import { loadBooks } from '../store/book.actions';
+import * as BookActions from '../store/book.actions';
 import { selectAllBooks, selectBooksLoading } from '../store/book.selectors';
 
 @Component({ /* ... */ })
@@ -448,7 +450,7 @@ export class BooksOverview {
   loading = this.store.selectSignal(selectBooksLoading);
 
   constructor() {
-    this.store.dispatch(loadBooks());
+    this.store.dispatch(BookActions.loadBooks());
   }
 }
 ```
@@ -469,7 +471,7 @@ Im Template der Komponente lesen wir die Signale aus, indem wir sie wie eine Fun
 }
 ```
 
-Wenn wir die Anwendung nun aufrufen, sehen wir den Ladeindikator. Die Komponente ist nun deutlich loser gekoppelt als vorher, denn sie braucht keine eigene spezifische Logik mehr, um den Indikator anzuzeigen oder Bücher zu laden. Sie bezieht lediglich Daten als Signale aus dem Store und löst Actions aus.
+Wenn wir die Anwendung nun aufrufen, sehen wir den Ladeindikator. Die Komponente ist damit loser gekoppelt als eine Komponente, die selbst den `BookStore` aufruft und ihren Ladezustand verwaltet: Sie braucht keine eigene Logik, um den Indikator anzuzeigen oder Bücher zu laden. Sie bezieht lediglich Daten als Signale aus dem Store und löst Actions aus.
 
 ### Effects: Seiteneffekte ausführen
 
@@ -487,7 +489,7 @@ Effects sind vollständig reaktiv aufgebaut. Ein Effect ist ein Datenstrom, der
 - Seiteneffekte ausführen kann und
 - neue Actions generiert.
 
-Technisch ist ein Effect also immer ein `Observable<Action>`. Alle so erzeugten Actions werden automatisch in den Store dispatcht; darum kümmert sich das Framework. Effects bringen wir in einer eigenen Klasse unter, die wie ein Service aufgebaut ist: Sie fordert ihre Abhängigkeiten mit `inject()` an und trägt den Decorator `@Injectable()`. Anders als ein Service mit `@Service()` wird diese Klasse nicht automatisch bereitgestellt. Wir registrieren sie explizit mit `provideEffects(BookEffects)` im `providers`-Array der Route, wie bereits gezeigt. Der folgende Datenfluss entsteht dadurch:
+Technisch ist ein Effect also immer ein `Observable<Action>`. Alle so erzeugten Actions werden automatisch in den Store dispatcht; darum kümmert sich das Framework. Effects bringen wir in einer eigenen Klasse unter, die wie ein Service aufgebaut ist: Sie fordert ihre Abhängigkeiten mit `inject()` an und trägt den Decorator `@Injectable()`. Anders als ein Service mit dem Decorator `@Service()`, der sich automatisch selbst im Dependency-Injection-System bereitstellt, wird diese Klasse nicht automatisch bereitgestellt. Wir registrieren sie explizit mit `provideEffects(BookEffects)` im `providers`-Array der Route, wie bereits gezeigt. Der folgende Datenfluss entsteht dadurch:
 
 ![Diagramm: Wie der einfache Redux-Fluss, aber erweitert um Effects. Eine Action triggert nicht nur den Reducer, sondern löst auch einen Effect aus. Der Effect ruft einen Service auf, der mit einer API kommuniziert, und löst seinerseits eine neue Action aus, die wieder in den Reducer fließt.](./ngrx-flow-full.svg "Datenfluss in NgRx mit Effects")
 
@@ -647,13 +649,13 @@ Beide Varianten, klassenbasiert und funktional, sind gleichwertig. Welche wir w�
 
 Sobald der Effect aktiv ist, wird unsere Anwendung die Bücher über HTTP laden und die Liste mittels `loadBooksSuccess` an den Reducer übergeben. Dieser berechnet einen neuen Zustand mit den geladenen Büchern. Abschließend aktualisiert ein Selektor die Oberfläche, und die neuen Bücher werden angezeigt.
 
-Und damit haben wir die Rundreise durch alle Bausteine von Redux und NgRx geschafft. Mithilfe eines zentralen Stores haben wir die Zustände der Anwendung zentralisiert und so die Buchliste vom Server abgerufen. Die Komponenten beinhalten mit dieser Architektur nur noch wenig Logik: Alles Nötige passiert im Store.
+Und damit haben wir die Rundreise durch alle Bausteine von Redux und NgRx geschafft. Die Buchliste kommt jetzt über den Store vom Server. Die Komponenten enthalten kaum noch Logik: Sie dispatchen Actions und lesen Selektoren. Den HTTP-Request erledigt der Effect, die Zustandsänderung der Reducer.
 
 Vielleicht haben wir nun das Gefühl, dass wir für eine kleine Aufgabe unnötig viel Code erzeugt haben. Betrachtet man das vorliegende Beispiel isoliert, so ist diese Empfindung richtig: Für kleine Anwendungen ist der Einsatz von Redux und dem Global Store nicht zwingend sinnvoll. Steigt allerdings die Komplexität des Projekts, so kann ein zentrales State Management mit klaren Regeln und einer durchdachten Architektur eine sinnvolle Investition sein.
 
 ### Bücher anlegen und löschen
 
-Bisher haben wir die Buchliste nur geladen. Eine echte Anwendung muss Daten auch verändern. Im Global Store durchläuft jede Mutation denselben Weg wie das Laden: Eine Komponente dispatcht eine Action, ein Effect erledigt den HTTP-Request, eine Erfolgs-Action landet im Reducer, und der Reducer passt den State an.
+Bisher haben wir die Buchliste nur geladen. Eine Anwendung muss Daten in der Regel auch verändern. Im Global Store durchläuft jede Mutation denselben Weg wie das Laden: Eine Komponente dispatcht eine Action, ein Effect erledigt den HTTP-Request, eine Erfolgs-Action landet im Reducer, und der Reducer passt den State an.
 
 **Actions.** Für Anlegen und Löschen definieren wir jeweils ein Trio aus Auslöser-, Erfolgs- und Fehler-Action:
 
@@ -732,7 +734,7 @@ on(
 )
 ```
 
-**Selektor.** Für die Fehleranzeige ergänzen wir einen Selektor `selectBooksError` und lesen ihn wie schon `books` und `loading` per `selectSignal()`. Aktionen lösen wir aus, indem wir die Action Creators dispatchen:
+**Selektor.** Für die Fehleranzeige ergänzen wir einen Selektor `selectBooksError` und lesen ihn wie schon `books` und `loading` per `selectSignal()`:
 
 ```ts
 // books/store/book.selectors.ts
@@ -1023,11 +1025,11 @@ Im Template ergänzen wir eine Favoriten-Sektion oberhalb der Buchliste und verb
 
 Markiert nun jemand über die `BookCard` ein Buch als Favorit, so feuert deren `like`-Output, die `BooksOverview` dispatcht `likeBook`, und der Reducer pflegt die Liste. Ein HTTP-Request entsteht dabei nicht.
 
-Die Favoriten leben damit nur im Speicher der laufenden Anwendung. Nach einem Neuladen der Seite sind sie verloren. Für eine echte Anwendung müssten wir die Liste zusätzlich persistieren, etwa im `localStorage` oder über die API. Diese Erweiterung eignet sich gut als Übung.
+Die Favoriten leben damit nur im Speicher der laufenden Anwendung. Nach einem Neuladen der Seite sind sie verloren. In der Praxis müssten wir die Liste zusätzlich persistieren, etwa im `localStorage` oder über die API. Diese Erweiterung eignet sich gut als Übung.
 
 ## Debugging mit den Redux DevTools
 
-Wir möchten zum Abschluss des Praxisteils ein wichtiges Hilfsmittel zeigen, das beim Debugging von Anwendungen mit NgRx hilfreich ist: die *Redux DevTools*.
+Zum Abschluss des Praxisteils zeigen wir ein Werkzeug für das Debugging mit NgRx: die *Redux DevTools*.
 
 Ein besonderer Vorteil der Redux-Architektur ist das sogenannte *Time Travel Debugging*. Da stets durch eintreffende Actions ein neuer State im Store erzeugt wird, ist es möglich, die Historie der Ereignisse und Zustände nachzuvollziehen. Die Redux DevTools unterstützen uns dabei mit einer grafischen Oberfläche, über die wir alle Actions und Zustandsänderungen kontrollieren und debuggen können.
 
@@ -1067,9 +1069,7 @@ In der folgenden Abbildung wurde die Action `[Book] Load Books Success` mit der 
 
 ![Time Travel Debugging: Die Action zum erfolgreichen Laden der Bücher wurde übersprungen, daher zeigt die Anwendung wieder den Ladeindikator.](./developer-tool-skip-action.png "Time Travel Debugging mit den Redux DevTools")
 
-Weitere interessante Features verstecken sich hinter den Buttons am unteren Rand: Damit können wir unter anderem alle Actions und Zustände als JSON-Datei exportieren und später wieder importieren. Ein solcher Export kann z. B. an ein anderes Teammitglied übermittelt werden, das damit den gleichen Anwendungsstatus erzeugen kann wie wir.
-
-Mit diesem Debugging-Werkzeug haben wir einen Überblick über alle Ereignisse der Anwendung. Wir können den Zustand des Systems überwachen und so auch Fehler bei der Entwicklung einfacher aufspüren.
+Über die Buttons am unteren Rand können wir außerdem alle Actions und Zustände als JSON-Datei exportieren und später wieder importieren. Ein solcher Export kann z. B. an ein anderes Teammitglied übermittelt werden, das damit den gleichen Anwendungsstatus erzeugen kann wie wir.
 
 ## Redux und NgRx: Wie geht's weiter?
 
@@ -1095,18 +1095,18 @@ export const BookActions = createActionGroup({
 });
 ```
 
-Die Besonderheit an diesem Ansatz ist, dass wir die Variablennamen nicht mehr von Hand notieren müssen. Wir können die Actions z. B. als `BookActions.loadBooks()` verwenden. Der Name des Properties wird automatisch aus dem Action Type ermittelt. Auf diese Weise sparen wir uns viel Tipparbeit.
+Die Besonderheit an diesem Ansatz ist, dass wir die Namen der Action Creators nicht von Hand notieren müssen: Der Name jedes Properties wird automatisch aus dem Action Type ermittelt, aus `'Load Books'` wird `loadBooks`. Auf diese Weise sparen wir uns viel Tipparbeit.
 
-Um die Actions zu verwenden, importieren wir nun immer das gesamte Objekt `BookActions`, nicht die einzelnen Actions. In den Komponenten, Reducers und Effects sind also auch Anpassungen nötig, um diesen Ansatz zu nutzen.
+Statt `import * as BookActions from './book.actions'` importieren wir jetzt das Objekt direkt: `import { BookActions } from './book.actions'`. Die Aufrufe wie `BookActions.loadBooks()` bleiben gleich. Nur Stellen mit Einzelimporten wie `import { loadBooks } from './book.actions'` müssen wir umstellen.
 
 ### Reducer und Selektoren bündeln mit `createFeature()`
 
-Bisher haben wir den Feature-Key, das State-Interface, den Reducer und die Selektoren von Hand notiert und über mehrere Dateien verteilt. NgRx bietet mit `createFeature()` eine kompaktere Variante: Wir übergeben einen Feature-Namen und den Reducer, und NgRx erzeugt daraus automatisch den Feature-Selektor sowie je einen Selektor pro State-Property.
+Bisher haben wir den Feature-Key, das State-Interface, den Reducer und die Selektoren von Hand notiert und über mehrere Dateien verteilt. NgRx bietet mit `createFeature()` eine kompaktere Variante. Die Schematic hat in `book.reducer.ts` bereits einen solchen Aufruf angelegt (`bookFeature`), den wir bisher ignoriert haben: Wir übergeben einen Feature-Namen und den Reducer, und NgRx erzeugt daraus automatisch den Feature-Selektor sowie je einen Selektor pro State-Property.
 
 ```ts
 // books/store/book.reducer.ts
 export const bookFeature = createFeature({
-  name: 'book',
+  name: bookFeatureKey,
   reducer: createReducer(
     initialState,
     on(BookActions.loadBooks, (state): State => ({ ...state, loading: true, error: null })),
@@ -1124,7 +1124,7 @@ export const {
 } = bookFeature;
 ```
 
-Die generierten Selektoren `selectBooks` und `selectLoading` ersetzen unsere von Hand geschriebenen Selektoren. Eine eigene Datei `book.selectors.ts` benötigen wir damit nur noch für komplexere, abgeleitete Selektoren. Registrieren können wir das Feature direkt als Objekt: `provideState(bookFeature)`.
+Der Aufruf von `createReducer()` steht dabei direkt in `createFeature()`; das bisherige `export const reducer = createReducer(…)` entfällt, denn `reducer` kommt jetzt aus dem Feature. Die generierten Selektoren `selectBooks` und `selectLoading` ersetzen unsere Selektoren `selectAllBooks` und `selectBooksLoading`; in den Komponenten passen wir die Namen entsprechend an. Eine eigene Datei `book.selectors.ts` benötigen wir damit nur noch für komplexere, abgeleitete Selektoren. Registrieren können wir das Feature direkt als Objekt: `provideState(bookFeature)`.
 
 ### Routing
 
@@ -1264,7 +1264,7 @@ export const b = (isbn: string, title = `Titel ${isbn}`): Book => ({
 
 #### Actions
 
-Die Action Creators beinhalten keine spezifische Logik, die getestet werden muss. In manchen Blogartikeln wird vorgeschlagen, die korrekte Zusammensetzung der Objekte zu prüfen, damit eine Action stets den richtigen `type` besitzt. Wir sind der Meinung, dass solche trivialen Tests keinen Mehrwert liefern und deshalb nicht notwendig sind.
+Die Action Creators beinhalten keine spezifische Logik, die getestet werden muss. In manchen Blogartikeln wird vorgeschlagen, die korrekte Zusammensetzung der Objekte zu prüfen, damit eine Action stets den richtigen `type` besitzt. Solche Tests prüfen nur, was `createAction()` ohnehin garantiert. Wir verzichten deshalb darauf.
 
 #### Service
 
@@ -1359,7 +1359,7 @@ Die beiden letzten Tests nutzen die Reinheit der Funktion aus: Der Test zu `crea
 
 #### Selektoren
 
-Zum Testen von Selektoren gibt es verschiedene Herangehensweisen. Auch wenn ein Selektor mithilfe von `createSelector()` erstellt wurde, so ist er weiterhin nur eine Funktion, die den State als Argument erhält und Berechnungen über die Daten ausführt. Wir können also auch Selektoren isoliert testen, ohne dass wir einen Store oder das Angular-Framework benötigen. Dazu erstellen wir im Test ein State-Objekt, das alle benötigten Daten enthält. Wir wenden den Selektor darauf an und prüfen das Ergebnis. Wichtig ist, dass wir in diesem Stub stets die Struktur des Root-States abbilden, denn der ist ja auch der Ausgangspunkt eines jeden Selektors.
+Zum Testen von Selektoren gibt es verschiedene Herangehensweisen. Auch wenn ein Selektor mithilfe von `createSelector()` erstellt wurde, so ist er weiterhin nur eine Funktion, die den State als Argument erhält und Berechnungen über die Daten ausführt. Wir können also auch Selektoren isoliert testen, ohne dass wir einen Store oder das Angular-Framework benötigen. Dazu erstellen wir im Test ein State-Objekt, das alle benötigten Daten enthält. Wir wenden den Selektor darauf an und prüfen das Ergebnis. Wichtig ist, dass wir in diesem Test-Objekt (einem sogenannten *Stub*) stets die Struktur des gesamten States (*Root-State*) abbilden, denn der ist der Ausgangspunkt eines jeden Selektors.
 
 Die Factory `b()` importieren wir aus `testing/book-factory.ts`. Der Feature-State liegt im Stub unter dem Feature-Key `book`:
 
@@ -1388,7 +1388,7 @@ describe('Book Selectors', () => {
 });
 ```
 
-Bei komplexeren Selektoren, die mehrere andere Selektoren als Grundlage verwenden, liegt die kritische Logik in der Projektionsfunktion, die im letzten Argument von `createSelector()` angegeben wird. Es ist deshalb in den meisten Fällen ausreichend, nur diese Projektion zu testen. Zugriff auf die Funktion erhalten wir mit `selector.projector`. Dann übergeben wir nur den Feature-State (nicht den Root-State):
+Bei komplexeren Selektoren, die mehrere andere Selektoren als Grundlage verwenden, liegt die kritische Logik in der Projektionsfunktion, die im letzten Argument von `createSelector()` angegeben wird. Es ist deshalb in den meisten Fällen ausreichend, nur diese Projektion zu testen. Zugriff auf die Funktion erhalten wir mit `selector.projector`. Dann übergeben wir nur den Feature-State (nicht den Root-State). Das folgende Beispiel zeigt die Technik der Übersicht halber am einfachen Selektor `selectAllBooks`:
 
 ```ts
 // books/store/book.selectors.spec.ts
@@ -1499,7 +1499,7 @@ Komponenten und Effects greifen häufig auf den Store zu. Unter anderem werden A
 
 Als Beispiel wollen wir den bekannten Effect zum Laden der Bücher so erweitern, dass er nur dann Bücher lädt, wenn die Buchliste im State noch leer ist. Hat das Array bereits Einträge, soll nichts passieren.
 
-Es ist für dieses Szenario notwendig, dass wir den bestehenden State im Effect berücksichtigen. Dies können wir mit dem Operator `concatLatestFrom()` realisieren: Wir übergeben ein anderes Observable als Argument, und der Operator reichert den Hauptdatenstrom mit dem jeweils letzten Element aus diesem Observable an. Das bedeutet also, dass uns in den Effects neben dem Payload aus den Actions auch zusätzlich Daten aus dem Store zur Verfügung stehen. Wir verwenden hier direkt unseren Selektor `selectAllBooks`, um die aktuelle Buchliste aus dem Store zu erhalten. Anhand der Buchliste können wir dann mit dem Operator `filter()` entscheiden, ob die Bücher neu heruntergeladen werden sollen oder nicht. In Effects arbeiten wir im Observable-Kontext. Deshalb nutzen wir hier `store.select()` (liefert ein Observable) und nicht `selectSignal()`.
+Es ist für dieses Szenario notwendig, dass wir den bestehenden State im Effect berücksichtigen. Dies können wir mit dem Operator `concatLatestFrom()` realisieren: Wir übergeben eine Funktion, die ein anderes Observable liefert, und der Operator reichert den Hauptdatenstrom mit dem jeweils letzten Element aus diesem Observable an. Das bedeutet also, dass uns in den Effects neben dem Payload aus den Actions auch zusätzlich Daten aus dem Store zur Verfügung stehen. Wir verwenden hier direkt unseren Selektor `selectAllBooks`, um die aktuelle Buchliste aus dem Store zu erhalten. Anhand der Buchliste können wir dann mit dem Operator `filter()` entscheiden, ob die Bücher neu heruntergeladen werden sollen oder nicht. In Effects arbeiten wir im Observable-Kontext. Deshalb nutzen wir hier `store.select()` (liefert ein Observable) und nicht `selectSignal()`.
 
 > **Hinweis:** Seit NgRx 18 importieren wir den Operator `concatLatestFrom()` aus dem Paket `@ngrx/operators` (bei Bedarf mit `npm install @ngrx/operators` nachinstallieren). Zuvor war er Teil von `@ngrx/effects` (dort seit NgRx 17 als veraltet markiert).
 
@@ -1540,7 +1540,7 @@ export class BookEffects {
 }
 ```
 
-Für diesen Effect sollten wir sicherstellen, dass bei einem leeren Array auch tatsächlich die Action `loadBooksSuccess` gefeuert wird und dass dies bei einem gefüllten Array nicht passiert. Mittels `provideMockStore()` stellen wir vor jeder Spezifikation zunächst den "vorgetäuschten" Store bereit. Für die zweite Spezifikation ändern wir den State anschließend noch einmal mittels `store.setState()` ab:
+Für diesen Effect sollten wir sicherstellen, dass bei einem leeren Array die Action `loadBooksSuccess` gefeuert wird und dass dies bei einem gefüllten Array nicht passiert. Mittels `provideMockStore()` stellen wir vor jeder Spezifikation zunächst den "vorgetäuschten" Store bereit. Für die zweite Spezifikation ändern wir den State anschließend noch einmal mittels `store.setState()` ab:
 
 ```ts
 // books/store/book.effects.spec.ts
@@ -1590,7 +1590,7 @@ describe('BookEffects', () => {
 });
 ```
 
-Ebenso können wir mit dem `MockStore` die Rückgabewerte von Selektoren überschreiben. Unser letztes Beispiel zum Thema zeigt, wie wir sicherstellen können, dass die `BooksOverview` tatsächlich den Ladeindikator anzeigt, wenn im State das Loading-Flag entsprechend gesetzt ist. Es ist dabei nicht notwendig, den State im `MockStore` zu setzen, da wir auf diesen nicht direkt zugreifen. Die Komponente bezieht ihre Daten über die Selektoren, die wir entsprechend "ausmocken". Zusätzlich können wir mit `vi.spyOn(store, 'dispatch')` prüfen, welche Actions die Komponente dispatcht:
+Ebenso können wir mit dem `MockStore` die Rückgabewerte von Selektoren überschreiben. Unser letztes Beispiel zum Thema zeigt, wie wir sicherstellen können, dass die `BooksOverview` den Ladeindikator anzeigt, wenn im State das Loading-Flag entsprechend gesetzt ist. Es ist dabei nicht notwendig, den State im `MockStore` zu setzen, da wir auf diesen nicht direkt zugreifen. Die Komponente bezieht ihre Daten über die Selektoren, die wir entsprechend "ausmocken". Zusätzlich können wir mit `vi.spyOn(store, 'dispatch')` prüfen, welche Actions die Komponente dispatcht:
 
 ```ts
 // books/books-overview/books-overview.spec.ts
@@ -1631,8 +1631,6 @@ describe('BooksOverview', () => {
 });
 ```
 
-Vor allem die Funktionen `provideMockActions()` und `provideMockStore()` erleichtern uns das Testing für komplexe Szenarien in NgRx.
-
 ### Hilfsmittel für Komponenten: `@ngrx/component`
 
 Das Paket `@ngrx/component` stellt eine Sammlung von Helfern zur Verfügung, um mit reaktiven Datenströmen in Komponenten zu arbeiten, vor allem die Let-Direktive `ngrxLet` und die Pipe `ngrxPush`. Sie lösen Observables im Template auf. Die Direktive `ngrxLet` bietet dabei zusätzlich ein eigenes Template für den Zustand, in dem noch kein Wert vorliegt (`suspenseTpl`).
@@ -1643,9 +1641,9 @@ Das Paket `@ngrx/component` stellt eine Sammlung von Helfern zur Verfügung, um 
 
 Um den Anwendungszustand mit NgRx zu verwalten, kommunizieren die Komponenten mit dem zentralen Store: Sie senden Actions in das System und lesen Daten als Signale aus. Dafür müssen wir die Klasse `Store` als direkte Abhängigkeit in den Komponenten verwenden. Außerdem müssen wir die Actions und Selektoren importieren.
 
-Damit sind die Komponenten stets abhängig von den Bausteinen des Frameworks NgRx. Das erschwert insbesondere das Testing und die Wiederverwendbarkeit. Außerdem müssen wir uns für das State Management auf eine spezifische Lösung festlegen. Jeglicher State wird global im Store abgelegt, und ein Mischbetrieb mit anderen Ansätzen führt potenziell zu unsauberem Code in der Komponente.
+Damit sind die Komponenten stets abhängig von den Bausteinen des Frameworks NgRx. Das erschwert insbesondere das Testing und die Wiederverwendbarkeit. Außerdem müssen wir uns für das State Management auf eine spezifische Lösung festlegen. Jeglicher State wird global im Store abgelegt, und ein Mischbetrieb mit anderen Ansätzen führt dazu, dass eine Komponente Daten aus mehreren Quellen auf unterschiedliche Weise beziehen muss.
 
-Um diese Unschönheiten zu lösen, können wir eine *Facade* verwenden: Dafür erstellen wir einen Service, der eine Schnittstelle zwischen der Komponente und dem Store bildet. Die Komponente kommuniziert über Methoden und Properties mit der Facade. Das Framework NgRx bleibt dabei verborgen, und wir halten die Komponente frei von frameworkspezifischem Code.
+Um diese Probleme zu lösen, können wir eine *Facade* verwenden: Dafür erstellen wir einen Service, der eine Schnittstelle zwischen der Komponente und dem Store bildet. Die Komponente kommuniziert über Methoden und Properties mit der Facade. Das Framework NgRx bleibt dabei verborgen, und wir halten die Komponente frei von frameworkspezifischem Code.
 
 ![Diagramm: Zwischen Component und Store liegt eine Facade. Die Component ruft Methoden der Facade auf (doThings()) und liest Daten über ein Signal (data). Die Facade kommuniziert per dispatch() und selectSignal() mit dem Store, sodass die Component selbst keinen direkten Kontakt zu NgRx hat.](./facade.svg "NgRx Flow mit Facade")
 
@@ -1659,7 +1657,7 @@ export class BooksFacade {
   books = this.store.selectSignal(selectAllBooks);
 
   loadBooks() {
-    this.store.dispatch(loadBooks());
+    this.store.dispatch(BookActions.loadBooks());
   }
 }
 ```
@@ -1692,15 +1690,15 @@ const booksFacadeStub = {
 
 Außerdem können wir mit einer Facade die Implementierung für das State Management jederzeit austauschen oder variieren. So ist es zum Beispiel möglich, bestimmte Teile des States rein lokal in der Facade zu verarbeiten und gar nicht an den zentralen NgRx Store zu übermitteln. Einen Ansatz für die Verwaltung von lokalem State bietet das Projekt `@ngrx/component-store`. Mit dem signal-basierten SignalStore stellen wir in [Teil 3 dieser Serie](/material/ngrx-signal-store) eine moderne Alternative dafür vor.
 
-Für eine Facade empfehlen wir übrigens, sie dort zu registrieren, wo wir auch den Feature-State bereitstellen – also im selben `providers`-Array wie `provideState()`. Auf diese Weise ist garantiert, dass der Feature-State korrekt registriert ist, wenn wir die Facade verwenden.
+Für eine Facade empfehlen wir übrigens, sie dort zu registrieren, wo wir auch den Feature-State bereitstellen, also im selben `providers`-Array wie `provideState()`. Auf diese Weise ist garantiert, dass der Feature-State korrekt registriert ist, wenn wir die Facade verwenden.
 
 ## Fazit
 
-Mithilfe von Redux und dem NgRx Global Store können wir die Zustandsverwaltung in der Anwendung zentralisieren. Redux setzt auf ein unveränderliches Zustandsobjekt, das mithilfe von Pure Functions im Store verwaltet wird. Alle Ereignisse der Anwendung werden durch Actions signalisiert, die Änderungen am Zustand auslösen können. Dabei erzeugen die Reducers einen neuen Zustand, den wir über Selektoren – als Observable oder als Signal – auslesen. Jeder Baustein von NgRx hat eine klar definierte Aufgabe, was eine konsistente Struktur in das Projekt bringt. Die Teile der Architektur sind stark entkoppelt, sodass wir sie unabhängig voneinander entwickeln und warten können.
+Mithilfe von Redux und dem NgRx Global Store können wir die Zustandsverwaltung in der Anwendung zentralisieren. Redux setzt auf ein unveränderliches Zustandsobjekt, das mithilfe von Pure Functions im Store verwaltet wird. Alle Ereignisse der Anwendung werden durch Actions signalisiert, die Änderungen am Zustand auslösen können. Dabei erzeugen die Reducers einen neuen Zustand, den wir über Selektoren (als Observable oder als Signal) auslesen. Jeder Baustein von NgRx hat eine klar definierte Aufgabe, was eine konsistente Struktur in das Projekt bringt. Die Teile der Architektur sind stark entkoppelt, sodass wir sie unabhängig voneinander entwickeln und warten können.
 
-In großen Projekten sorgt Redux dafür, dass alle Features ihren State nach denselben Regeln verwalten. Das bedeutet allerdings nicht, dass Redux für jede Anwendung die passende Architektur ist. Wir sollten deshalb für jedes Projekt zunächst bewerten, ob sich der Einsatz lohnt. Eine leichtgewichtige Alternative für viele Fälle stellen wir in [Teil 3 dieser Serie](/material/ngrx-signal-store) mit dem SignalStore vor. Die Thematik ist nicht trivial: Um eine solche zentrale Zustandsverwaltung sicher und effektiv einzusetzen, braucht es Zeit und Übung. Die [offizielle Dokumentation von NgRx](https://ngrx.io/) ist ein guter Ausgangspunkt, um alle Funktionen und Konzepte weiter zu studieren.
+In großen Projekten sorgt Redux dafür, dass alle Features ihren State nach denselben Regeln verwalten. Das bedeutet allerdings nicht, dass Redux für jede Anwendung die passende Architektur ist. Wir sollten deshalb für jedes Projekt zunächst bewerten, ob sich der Einsatz lohnt. Wer eine zentrale Zustandsverwaltung einsetzt, braucht Übung damit. Die [offizielle Dokumentation von NgRx](https://ngrx.io/) ist ein guter Ausgangspunkt, um alle Funktionen und Konzepte weiter zu studieren.
 
-Für viele Anwendungen ist der Global Store aber zu schwergewichtig. NgRx bietet mit dem **SignalStore** eine leichtgewichtige, signal-basierte Alternative, die wir uns im nächsten Teil ansehen.
+Für viele Anwendungen ist der Global Store aber zu schwergewichtig. NgRx bietet mit dem SignalStore eine leichtgewichtige Alternative auf Basis von Signals, die wir uns in [Teil 3](/material/ngrx-signal-store) ansehen.
 
 ---
 
