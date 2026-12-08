@@ -1,8 +1,8 @@
 ---
 title: "State Management mit NgRx – Teil 2: Global Store mit NgRx"
-published: 2026-10-14
-lastModified: 2026-10-14
-sortKey: 51
+published: 2026-12-09
+lastModified: 2026-12-09
+sortKey: 61
 ---
 
 **Zusatzmaterial zum Buch *Angular: Das große Praxisbuch (1. Auflage)* von Ferdinand Malcher, Danny Koppenhagen und Johannes Hoppe.**
@@ -1704,4 +1704,6 @@ Für viele Anwendungen ist der Global Store aber zu schwergewichtig. NgRx bietet
 
 ---
 
-**Zurück zu Teil 1:** [Wie kommen wir zu zentralem State Management?](/material/ngrx-intro) · **Weiter zu Teil 3:** [SignalStore](/material/ngrx-signal-store)
+**Zurück zu Teil 1:** [Wie kommen wir zu zentralem State Management?](/material/ngrx-intro)
+
+**Weiter zu Teil 3:** [SignalStore](/material/ngrx-signal-store)

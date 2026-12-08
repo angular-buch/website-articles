@@ -1,8 +1,8 @@
 ---
 title: "State Management mit NgRx – Teil 3: SignalStore"
-published: 2026-10-14
-lastModified: 2026-10-14
-sortKey: 52
+published: 2026-12-09
+lastModified: 2026-12-09
+sortKey: 62
 ---
 
 **Zusatzmaterial zum Buch *Angular: Das große Praxisbuch (1. Auflage)* von Ferdinand Malcher, Danny Koppenhagen und Johannes Hoppe.**
@@ -31,6 +31,8 @@ Ein zweiter, ebenso wichtiger Unterschied ist der **Geltungsbereich**:
 
 - Der **Global Store** ist immer **global**. Jeder Feature-State ist Teil des einen zentralen State-Objekts.
 - Ein **SignalStore** kann **global *oder* lokal** sein. Wir können ihn mit `{ providedIn: 'root' }` global bereitstellen oder ihn an eine Komponente binden, sodass er mit der Komponente entsteht und wieder zerstört wird. Damit eignet sich der SignalStore auch für komponenten- oder feature-lokalen Zustand. Für lokalen Zustand ist er damit auch eine Alternative zu `@ngrx/component-store`.
+
+![Diagramm: Links der Global Store mit einem einzigen Store, dessen State-Baum unter einem gemeinsamen State die Slices book, user und router enthält; drei Komponenten lesen und schreiben über diesen einen Store. Rechts der SignalStore: Ein BookSignalStore mit providedIn: 'root' und den Signals books, loading und error wird von zwei Komponenten geteilt. Daneben eine Komponente mit einem eigenen SignalStore, der über providers bereitgestellt wird und mit der Komponente entsteht und vergeht.](./global-vs-signal-store.svg "Ein globaler State-Baum im Vergleich zu mehreren SignalStores")
 
 ## Der SignalStore im Detail
 

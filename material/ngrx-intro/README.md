@@ -1,8 +1,8 @@
 ---
 title: "State Management mit NgRx – Teil 1: Wie kommen wir zu zentralem State Management?"
-published: 2026-10-14
-lastModified: 2026-10-14
-sortKey: 50
+published: 2026-12-09
+lastModified: 2026-12-09
+sortKey: 60
 ---
 
 **Zusatzmaterial zum Buch *Angular: Das große Praxisbuch (1. Auflage)* von Ferdinand Malcher, Danny Koppenhagen und Johannes Hoppe.**
