@@ -126,7 +126,7 @@ export const booksRoutes: Routes = [
 
 Beim Wegnavigieren bleibt der Injector der Route und damit auch der Store standardmäßig erhalten. Soll der Router die Injectors nicht mehr aktiver Routen zerstören, aktivieren wir das mit dem Router-Feature `withAutoCleanupInjectors()` in `provideRouter()`.
 
-Das ist ein Vorteil gegenüber dem Global Store: Zustand, der nur eine Komponente oder ein Feature betrifft, muss nicht global abgelegt werden. Für unser Beispiel stellen wir den Store trotzdem global bereit (`{ providedIn: 'root' }`), weil sich mehrere Komponenten denselben Buchbestand teilen: Jede Komponente, die den Store injiziert, liest und verändert dieselben Daten.
+Dass wir einen SignalStore an eine Komponente oder Route binden können, ist ein Vorteil gegenüber dem Global Store: Zustand, der nur eine Komponente oder ein Feature betrifft, muss nicht global abgelegt werden. Für unser Beispiel stellen wir den Store trotzdem global bereit (`{ providedIn: 'root' }`), weil sich mehrere Komponenten denselben Buchbestand teilen: Jede Komponente, die den Store injiziert, liest und verändert dieselben Daten.
 
 ### Zustand lesen
 
@@ -656,7 +656,7 @@ export const BookSignalStore = signalStore(
 );
 ```
 
-Die Entity-Updater automatisieren also exakt die immutablen Operationen, die wir zuvor von Hand geschrieben haben. Die Buchliste lesen wir nun über das mitgelieferte Signal `store.entities()`; die Pflege von `entityMap` und `ids` übernimmt das Plugin. Überall, wo wir bisher `books` gelesen haben (in `booksCount`, im Template und in den Tests), verwenden wir jetzt `entities`. Eigene Felder wie `loading` oder `error` führen wir weiter über ein `withState(...)`, das wir mit `withEntities()` kombinieren. Statt `selectId` bei jedem Updater zu wiederholen, können wir den ID-Selektor auch einmal zentral mit `entityConfig()` festlegen und diese Konfiguration an `withEntities()` und an die Updater übergeben.
+Die Entity-Updater automatisieren also exakt die immutablen Operationen, die wir zuvor von Hand geschrieben haben. Die Buchliste lesen wir nun über das mitgelieferte Signal `store.entities()`; die Pflege von `entityMap` und `ids` übernimmt das Plugin. Überall, wo wir bisher `books` gelesen haben (in `booksCount` und im Template), verwenden wir jetzt `entities`. Eigene Felder wie `loading` oder `error` führen wir weiter über ein `withState(...)`, das wir mit `withEntities()` kombinieren. Statt `selectId` bei jedem Updater zu wiederholen, können wir den ID-Selektor auch einmal zentral mit `entityConfig()` festlegen und diese Konfiguration an `withEntities()` und an die Updater übergeben.
 
 ### Wiederverwendbare Bausteine: `signalStoreFeature`
 
@@ -690,7 +690,7 @@ Dieses Feature lässt sich anschließend in beliebig vielen Stores einsetzen: `s
 
 ### Events-Plugin: Redux-Stil im SignalStore
 
-Wer den ereignisbasierten Datenfluss des Redux-Patterns auch mit dem SignalStore möchte, kann das **Events-Plugin** nutzen (`@ngrx/signals/events`, seit NgRx 19.2). Es ergänzt den SignalStore um *Events* (vergleichbar mit den Actions aus Teil 2), Reducer und *Event Handler* (vergleichbar mit den Effects) und stellt so einen unidirektionalen Fluss im Stil von Redux her.
+Wer den ereignisbasierten Datenfluss des Redux-Patterns auch mit dem SignalStore möchte, kann das **Events-Plugin** nutzen (`@ngrx/signals/events`, seit NgRx 19.2). Es ergänzt den SignalStore um *Events* (vergleichbar mit den Actions aus Teil 2), Reducer und *Event Handler* (vergleichbar mit den Effects) und stellt so einen unidirektionalen Fluss im Stil von Redux her. Die Details beschreibt die [Dokumentation des Events-Plugins](https://ngrx.io/guide/signals/signal-store/events).
 
 ## Testing
 
