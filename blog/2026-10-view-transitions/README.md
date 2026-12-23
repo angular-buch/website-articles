@@ -445,7 +445,7 @@ provideRouter(
 `skipTransition()` deckt den View-Transition-Fall vollständig ab: Es unterbindet sowohl unsere eigenen Keyframes als auch den browsereigenen Standard-Überblendeffekt, der den gesamten Seiteninhalt betrifft.
 Inhalt und Navigation bleiben dabei voll funktionsfähig, lediglich die zusätzliche Bewegung entfällt.
 
-Dieser Weg ist eine legitime, naheliegende Wahl, besonders bei aufwändigen, weiten oder lang laufenden Animationen.
+Dieser Weg ist eine legitime, naheliegende Wahl, besonders bei aufwendigen, weiten oder lang laufenden Animationen.
 Er hat allerdings den Nachteil, dass dann wie zuvor gar kein Übergang stattfindet, obwohl `prefers-reduced-motion` genau genommen nur *reduzierte* und nicht zwingend gar keine Bewegung verlangt.
 Ob das vertretbar ist, sollte man also bewusst abwägen.
 
